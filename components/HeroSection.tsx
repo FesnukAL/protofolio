@@ -146,6 +146,10 @@ export function HeroSection() {
   }, []);
 
   const { profile } = portfolioData;
+  const basePath = process.env.NEXT_PUBLIC_BASE_PATH || "";
+  const resolvedPhotoSrc = profile.photoUrl.startsWith("http")
+    ? profile.photoUrl
+    : `${basePath}${profile.photoUrl}`;
 
   return (
     <section
@@ -258,7 +262,7 @@ export function HeroSection() {
                   {!imgError ? (
                     // eslint-disable-next-line @next/next/no-img-element
                     <img
-                      src={profile.photoUrl}
+                      src={resolvedPhotoSrc}
                       alt={`Foto ${profile.name}`}
                       onError={() => setImgError(true)}
                       className="h-full w-full object-cover object-center grayscale contrast-105 group-hover:grayscale-0 group-hover:scale-105 transition-all duration-500"
