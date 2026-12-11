@@ -13,9 +13,48 @@ const geistMono = Geist_Mono({
   subsets: ["latin"],
 });
 
+const siteUrl = "https://fesnukal.github.io/protofolio";
+const siteTitle = `${portfolioData.profile.name} — ${portfolioData.profile.role}`;
+const siteDescription = portfolioData.profile.subheadline;
+
 export const metadata: Metadata = {
-  title: `${portfolioData.profile.name} — ${portfolioData.profile.role}`,
-  description: portfolioData.profile.subheadline,
+  metadataBase: new URL("https://fesnukal.github.io"),
+  title: siteTitle,
+  description: siteDescription,
+  keywords: [
+    portfolioData.profile.name,
+    "Portofolio Web Developer",
+    "Laravel Developer",
+    "Sistem Informasi",
+    "Institut Widya Pratama",
+    "Magang Web Developer",
+    "Pekalongan",
+    "Batang",
+  ],
+  authors: [{ name: portfolioData.profile.name }],
+  alternates: {
+    canonical: "/protofolio",
+  },
+  openGraph: {
+    title: siteTitle,
+    description: siteDescription,
+    url: siteUrl,
+    siteName: `Portofolio ${portfolioData.profile.name}`,
+    locale: "id_ID",
+    type: "website",
+    images: [
+      {
+        url: "/protofolio/Foto.jpeg",
+        alt: `Foto ${portfolioData.profile.name}`,
+      },
+    ],
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: siteTitle,
+    description: siteDescription,
+    images: ["/protofolio/Foto.jpeg"],
+  },
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {

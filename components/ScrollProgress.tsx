@@ -11,7 +11,9 @@ export function ScrollProgress() {
     gsap.registerPlugin(ScrollTrigger);
     if (!barRef.current) return;
 
-    const ctx = gsap.context(() => {
+    const mm = gsap.matchMedia();
+
+    mm.add("(prefers-reduced-motion: no-preference)", () => {
       gsap.to(barRef.current, {
         scaleX: 1,
         ease: "none",
@@ -24,7 +26,7 @@ export function ScrollProgress() {
       });
     });
 
-    return () => ctx.revert();
+    return () => mm.revert();
   }, []);
 
   return (

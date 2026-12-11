@@ -12,39 +12,45 @@ export function WorkflowSection() {
   useEffect(() => {
     gsap.registerPlugin(ScrollTrigger);
 
-    const ctx = gsap.context(() => {
-      gsap.from(".workflow-card", {
-        y: 32,
-        opacity: 0,
-        duration: 0.7,
-        stagger: 0.12,
-        ease: "power3.out",
-        clearProps: "transform,opacity",
-        scrollTrigger: {
-          trigger: sectionRef.current,
-          start: "top 80%",
-        },
-      });
+    const mm = gsap.matchMedia();
 
-      if (progressLineRef.current) {
-        gsap.fromTo(
-          progressLineRef.current,
-          { scaleX: 0, transformOrigin: "left center" },
-          {
-            scaleX: 1,
-            ease: "none",
-            scrollTrigger: {
-              trigger: sectionRef.current,
-              start: "top 78%",
-              end: "bottom 60%",
-              scrub: 0.35,
-            },
-          }
-        );
-      }
-    }, sectionRef);
+    mm.add("(prefers-reduced-motion: no-preference)", () => {
+      const ctx = gsap.context(() => {
+        gsap.from(".workflow-card", {
+          y: 32,
+          opacity: 0,
+          duration: 0.7,
+          stagger: 0.12,
+          ease: "power3.out",
+          clearProps: "transform,opacity",
+          scrollTrigger: {
+            trigger: sectionRef.current,
+            start: "top 80%",
+          },
+        });
 
-    return () => ctx.revert();
+        if (progressLineRef.current) {
+          gsap.fromTo(
+            progressLineRef.current,
+            { scaleX: 0, transformOrigin: "left center" },
+            {
+              scaleX: 1,
+              ease: "none",
+              scrollTrigger: {
+                trigger: sectionRef.current,
+                start: "top 78%",
+                end: "bottom 60%",
+                scrub: 0.35,
+              },
+            }
+          );
+        }
+      }, sectionRef);
+
+      return () => ctx.revert();
+    });
+
+    return () => mm.revert();
   }, []);
 
   return (

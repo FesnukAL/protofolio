@@ -28,7 +28,7 @@ export interface ProjectItem {
   index: string;
   title: string;
   year: string;
-  category: "Web App" | "Frontend" | "Full-Stack" | "UI System";
+  category: "Web App" | "Frontend" | "Full-Stack" | "Desktop App";
   role: string;
   summary: string;
   description: string;
@@ -36,6 +36,7 @@ export interface ProjectItem {
   stack: string[];
   accentTone: string;
   pattern: "grid" | "diagonal" | "bars" | "dots";
+  imageUrl?: string;
   liveUrl?: string;
   repoUrl?: string;
 }
@@ -53,11 +54,14 @@ export interface PortfolioData {
     availability: string;
     photoUrl: string;
     photoCaption: string;
-    birthYearOrFocus: string;
+    focus: string;
     education: string;
     bioParagraphs: string[];
     internshipRoles: string[];
     internshipMode: string;
+    email?: string;
+    whatsappUrl?: string;
+    cvUrl?: string;
     socials: SocialLink[];
   };
   stats: {
@@ -73,10 +77,9 @@ export interface PortfolioData {
 
 /**
  * ============================================================
- * DATA PORTOFOLIO LOKAL
- * Untuk menampilkan foto asli kamu:
- * Taruh file foto di folder `public/foto-profil.jpg`
- * (atau sesuaikan path pada `photoUrl` di bawah).
+ * DATA PORTOFOLIO TERPUSAT
+ * Cukup ubah file ini untuk mengupdate foto, CV, kontak,
+ * link sosial media, maupun link repositori/demo proyek.
  * ============================================================
  */
 export const portfolioData: PortfolioData = {
@@ -91,9 +94,9 @@ export const portfolioData: PortfolioData = {
     coordinates: "6.8886° S, 109.6753° E",
     timezone: "Asia/Jakarta",
     availability: "Open Internship / Magang & Kolaborasi",
-    photoUrl: "/Foto.jpeg", // <-- Taruh file foto kamu dengan nama `foto-profil.jpg` di dalam folder `public/`
+    photoUrl: "/Foto.jpeg", // File foto di dalam folder `public/Foto.jpeg`
     photoCaption: "Institut Widya Pratama — Sistem Informasi",
-    birthYearOrFocus: "Web Engineering, Data & System Design",
+    focus: "Web Engineering, Data & System Design",
     education: "S1 Sistem Informasi — Institut Widya Pratama",
     bioParagraphs: [
       "Saya mengembangkan aplikasi web dan sistem informasi mulai dari perancangan skema basis data, pemodelan alur sistem, hingga antarmuka yang bersih dan fungsional. Saya terbiasa bekerja dengan struktur MVC, routing eksplisit, serta lingkungan pengembangan lokal yang stabil.",
@@ -105,11 +108,25 @@ export const portfolioData: PortfolioData = {
       "IT Support / Lab & Infrastructure",
     ],
     internshipMode: "On-site (Batang / Pekalongan / Sekitarnya) & Remote",
+
+    // ==========================================================
+    // KONTAK LANGSUNG & CV (ISI SENDIRI SAAT SIAP)
+    // Tombol otomatis muncul begitu string di bawah diisi.
+    // ==========================================================
+    email: "", // Contoh: "afifudinalbar@gmail.com"
+    whatsappUrl: "", // Contoh: "https://wa.me/6281234567890"
+    cvUrl: "", // Contoh: "/CV-Muhamad-Afifudin-Albar.pdf" (taruh di folder public/) atau link Google Drive
+
+    // ==========================================================
+    // SOSIAL MEDIA & JEJAK KARYA (UPDATE LINK DI SINI)
+    // Jika `href` dikosongkan (""), kartu tetap tampil rapi
+    // tanpa mengarah ke link rusak/404.
+    // ==========================================================
     socials: [
       {
         label: "LinkedIn",
-        href: "https://linkedin.com/in/username",
-        handle: "in/username",
+        href: "", // <-- Isi URL LinkedIn aslimu, misal: "https://www.linkedin.com/in/username-kamu/"
+        handle: "Muhamad Afifudin Albar",
         description: "Profil profesional, riwayat akademik & koneksi magang",
       },
       {
@@ -211,16 +228,18 @@ export const portfolioData: PortfolioData = {
       summary:
         "Aplikasi web pendaftaran program dan pelatihan untuk Dinpora Kota Pekalongan berbasis Laravel dan MySQL.",
       description:
-        "Dirancang untuk mempermudah pendaftaran peserta pelatihan serta pengelolaan data program secara terpusat. Dilengkapi autentikasi pengguna, pengelolaan data terstruktur di MySQL, dan ekspos pratinjau lokal menggunakan Cloudflare Tunnel.",
+        "Dirancang untuk mempermudah pendaftaran peserta pelatihan serta pengelolaan data program secara terpusat. Dilengkapi autentikasi pengguna, validasi data pendaftar, serta manajemen program dan peserta terstruktur di MySQL.",
       highlights: [
         "Alur pendaftaran program dan pengelolaan data peserta berbasis Laravel 12 & MySQL.",
-        "Sistem autentikasi dan manajemen akses yang rapi untuk kebutuhan operasional.",
-        "Siap diuji dan didemonstrasikan secara langsung melalui tunnel lokal.",
+        "Sistem autentikasi dan manajemen hak akses yang rapi untuk kebutuhan operasional.",
+        "Dashboard pengelolaan program serta rekapitulasi data pendaftar secara terpusat.",
       ],
       stack: ["Laravel 12", "MySQL", "Tailwind CSS", "PHP"],
       accentTone: "#FF3B00",
       pattern: "grid",
-      // repoUrl: "https://github.com/FesnukAL/portal-pelatihan-dinpora", // <-- Aktifkan jika link repo sudah siap
+      // imageUrl: "/projects/dinpora.png", // <-- Opsional: screenshot proyek di folder public/
+      // liveUrl: "", // <-- Opsional: isi link demo jika online
+      // repoUrl: "https://github.com/FesnukAL/nama-repo", // <-- Isi link repo jika sudah publik
     },
     {
       id: "rekber-escrow-marketplace",
@@ -241,7 +260,9 @@ export const portfolioData: PortfolioData = {
       stack: ["Laravel", "Mazer UI", "MySQL", "PlantUML"],
       accentTone: "#111111",
       pattern: "bars",
-      // repoUrl: "https://github.com/FesnukAL/rekber-escrow", // <-- Aktifkan jika link repo sudah siap
+      // imageUrl: "/projects/rekber.png",
+      // liveUrl: "",
+      // repoUrl: "https://github.com/FesnukAL/nama-repo",
     },
     {
       id: "yayasan-azzamil-web",
@@ -262,14 +283,16 @@ export const portfolioData: PortfolioData = {
       stack: ["Laravel 12", "Livewire", "Tailwind CSS", "MySQL"],
       accentTone: "#D9381E",
       pattern: "diagonal",
-      // repoUrl: "https://github.com/FesnukAL/yayasan-azzamil", // <-- Aktifkan jika link repo sudah siap
+      // imageUrl: "/projects/azzamil.png",
+      // liveUrl: "",
+      // repoUrl: "https://github.com/FesnukAL/nama-repo",
     },
     {
       id: "pemesanan-tiket-wisata-mvc",
       index: "04",
       title: "Sistem Pemesanan Tiket Wisata",
       year: "2026",
-      category: "UI System",
+      category: "Desktop App",
       role: "Desktop & Database Developer",
       summary:
         "Aplikasi desktop pemesanan tiket wisata berarsitektur MVC dengan MySQL dan cetak struk JasperReports.",
@@ -283,7 +306,8 @@ export const portfolioData: PortfolioData = {
       stack: ["Java Swing", "MySQL", "JasperReports", "NetBeans"],
       accentTone: "#262626",
       pattern: "dots",
-      // repoUrl: "https://github.com/FesnukAL/tiket-wisata-mvc", // <-- Aktifkan jika link repo sudah siap
+      // imageUrl: "/projects/tiket-wisata.png",
+      // repoUrl: "https://github.com/FesnukAL/nama-repo",
     },
   ],
 };

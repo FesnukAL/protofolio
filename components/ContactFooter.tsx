@@ -5,6 +5,13 @@ import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { portfolioData } from "@/data/portfolio";
 
+function isValidSocialHref(href: string) {
+  const trimmed = href.trim();
+  if (!trimmed || trimmed === "#") return false;
+  if (trimmed.includes("linkedin.com/in/username")) return false;
+  return true;
+}
+
 function SocialBrandLogo({
   label,
   className = "w-7 h-7",
@@ -100,6 +107,32 @@ function SocialBrandLogo({
     );
   }
 
+  // Email / Mail (#FF3B00 Swiss Accent)
+  if (key.includes("email") || key.includes("mail") || key.includes("gmail")) {
+    return (
+      <svg className={className} viewBox="0 0 48 48" aria-hidden="true">
+        <rect width="48" height="48" rx="10" fill="#FF3B00" />
+        <rect
+          x="10"
+          y="14"
+          width="28"
+          height="20"
+          rx="2.5"
+          fill="none"
+          stroke="#FFFFFF"
+          strokeWidth="2.6"
+        />
+        <path
+          d="m11 16 13 10 13-10"
+          fill="none"
+          stroke="#FFFFFF"
+          strokeWidth="2.6"
+          strokeLinejoin="round"
+        />
+      </svg>
+    );
+  }
+
   // Official TikTok (#000000 with #25F4EE & #FE2C55)
   if (key.includes("tiktok")) {
     return (
@@ -173,36 +206,53 @@ export function ContactFooter() {
   useEffect(() => {
     gsap.registerPlugin(ScrollTrigger);
 
-    const ctx = gsap.context(() => {
-      gsap.from(".contact-header-line", {
-        scaleX: 0,
-        transformOrigin: "left center",
-        duration: 0.9,
-        ease: "power3.inOut",
-        scrollTrigger: {
-          trigger: footerRef.current,
-          start: "top 85%",
-        },
-      });
+    const mm = gsap.matchMedia();
 
-      gsap.from(".contact-reveal", {
-        y: 28,
-        opacity: 0,
-        duration: 0.7,
-        stagger: 0.1,
-        ease: "power3.out",
-        clearProps: "transform,opacity",
-        scrollTrigger: {
-          trigger: footerRef.current,
-          start: "top 80%",
-        },
-      });
-    }, footerRef);
+    mm.add("(prefers-reduced-motion: no-preference)", () => {
+      const ctx = gsap.context(() => {
+        gsap.from(".contact-header-line", {
+          scaleX: 0,
+          transformOrigin: "left center",
+          duration: 0.9,
+          ease: "power3.inOut",
+          scrollTrigger: {
+            trigger: footerRef.current,
+            start: "top 85%",
+          },
+        });
 
-    return () => ctx.revert();
+        gsap.from(".contact-reveal", {
+          y: 28,
+          opacity: 0,
+          duration: 0.7,
+          stagger: 0.1,
+          ease: "power3.out",
+          clearProps: "transform,opacity",
+          scrollTrigger: {
+            trigger: footerRef.current,
+            start: "top 80%",
+          },
+        });
+      }, footerRef);
+
+      return () => ctx.revert();
+    });
+
+    return () => mm.revert();
   }, []);
 
   const { profile } = portfolioData;
+  const basePath = process.env.NEXT_PUBLIC_BASE_PATH || "";
+
+  const cleanEmail = profile.email?.trim() || "";
+  const cleanWhatsapp = profile.whatsappUrl?.trim() || "";
+  const cleanCv = profile.cvUrl?.trim() || "";
+  const resolvedCvHref = cleanCv
+    ? cleanCv.startsWith("http")
+      ? cleanCv
+      : `${basePath}${cleanCv}`
+    : "";
+  const hasDirectCta = Boolean(cleanEmail || cleanWhatsapp || resolvedCvHref);
 
   return (
     <footer id="kontak" ref={footerRef} className="bg-[#FBFBFB]">
@@ -222,7 +272,7 @@ export function ContactFooter() {
 
         <div className="contact-reveal border border-[#111111] bg-white p-6 sm:p-10 mb-10 shadow-[8px_8px_0px_0px_rgba(17,17,17,0.06)]">
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
-            <div className="lg:col-span-7 space-y-4">
+            <div className="lg:col-span-7 space-y-5">
               <div className="inline-flex items-center gap-2.5 bg-[#FF3B00]/10 border border-[#FF3B00]/30 px-3 py-1 font-mono text-xs uppercase tracking-wider text-[#111111]">
                 <span className="h-2 w-2 rounded-full bg-[#FF3B00]" />
                 <span>Status: Terbuka untuk Magang / PKL</span>
@@ -239,9 +289,48 @@ export function ContactFooter() {
                   Magang / Praktik Kerja Lapangan (PKL)
                 </strong>{" "}
                 maupun kolaborasi proyek aplikasi web dan sistem informasi.
-                Silakan terhubung langsung melalui LinkedIn, GitHub, atau media
+                Silakan terhubung langsung melalui kanal kontak atau media
                 sosial di bawah ini.
               </p>
+
+              {hasDirectCta && (
+                <div className="flex flex-wrap items-center gap-3 pt-2">
+                  {cleanEmail && (
+                    <a
+                      href={`mailto:${cleanEmail}`}
+                      data-cursor="EMAIL"
+                      className="inline-flex items-center gap-2.5 bg-[#111111] text-white px-5 py-3 text-sm font-medium hover:bg-[#FF3B00] transition-colors"
+                    >
+                      <span>Kirim Email</span>
+                      <span className="font-mono text-xs">↗</span>
+                    </a>
+                  )}
+                  {cleanWhatsapp && (
+                    <a
+                      href={cleanWhatsapp}
+                      target="_blank"
+                      rel="noreferrer"
+                      data-cursor="WHATSAPP"
+                      className="inline-flex items-center gap-2.5 border border-[#111111] bg-white px-5 py-3 text-sm font-medium text-[#111111] hover:bg-[#111111] hover:text-white transition-colors"
+                    >
+                      <span>Hubungi via WhatsApp</span>
+                      <span className="font-mono text-xs">↗</span>
+                    </a>
+                  )}
+                  {resolvedCvHref && (
+                    <a
+                      href={resolvedCvHref}
+                      target="_blank"
+                      rel="noreferrer"
+                      data-cursor="UNDUH CV"
+                      className="inline-flex items-center gap-2.5 border border-[#E2E2E0] bg-[#FBFBFB] px-5 py-3 text-sm font-medium text-[#111111] hover:border-[#FF3B00] hover:text-[#FF3B00] transition-colors"
+                    >
+                      <span>Unduh CV (PDF)</span>
+                      <span className="font-mono text-xs">↓</span>
+                    </a>
+                  )}
+                </div>
+              )}
             </div>
 
             <div className="lg:col-span-5 border border-[#E2E2E0] bg-[#FBFBFB] p-5 sm:p-6 space-y-5">
@@ -289,60 +378,108 @@ export function ContactFooter() {
           </p>
 
           <div className="grid grid-cols-1 md:grid-cols-3 border-t border-l border-[#111111]">
-            {profile.socials.map((social, idx) => (
-              <a
-                key={social.label}
-                href={social.href}
-                target="_blank"
-                rel="noreferrer"
-                data-cursor="BUKA"
-                className="group relative overflow-hidden border-r border-b border-[#111111] bg-white p-6 sm:p-7 flex flex-col justify-between min-h-[215px] transition-colors"
-              >
-                {/* Animated Dark Curtain Sweep */}
-                <span
-                  aria-hidden="true"
-                  className="absolute inset-0 bg-[#111111] translate-y-full group-hover:translate-y-0 transition-transform duration-300 ease-out"
-                />
+            {profile.socials.map((social, idx) => {
+              const activeLink = isValidSocialHref(social.href);
+              const isMailto = social.href.trim().startsWith("mailto:");
 
-                {/* Top Row: Official Full-Color Brand Logo + Channel Index + External Arrow */}
-                <div className="relative z-10 flex items-center justify-between">
-                  <div className="flex items-center gap-3.5">
-                    <span className="inline-flex h-12 w-12 items-center justify-center rounded-xl bg-white p-1 border border-[#E2E2E0] shadow-xs group-hover:scale-105 group-hover:border-white/30 transition-transform duration-300">
-                      <SocialBrandLogo
-                        label={social.label}
-                        className="w-9 h-9"
-                      />
-                    </span>
-                    <span className="font-mono text-xs text-[#7A7A7A] group-hover:text-white/60 transition-colors">
-                      0{idx + 1}
+              if (!activeLink) {
+                return (
+                  <div
+                    key={social.label}
+                    className="relative overflow-hidden border-r border-b border-[#111111] bg-[#FBFBFB] p-6 sm:p-7 flex flex-col justify-between min-h-[215px]"
+                  >
+                    <div className="flex items-center justify-between">
+                      <div className="flex items-center gap-3.5">
+                        <span className="inline-flex h-12 w-12 items-center justify-center rounded-xl bg-white p-1 border border-[#E2E2E0] shadow-xs opacity-85">
+                          <SocialBrandLogo
+                            label={social.label}
+                            className="w-9 h-9"
+                          />
+                        </span>
+                        <span className="font-mono text-xs text-[#7A7A7A]">
+                          0{idx + 1}
+                        </span>
+                      </div>
+
+                      <span className="font-mono text-[10px] uppercase tracking-wider px-2.5 py-1 border border-[#E2E2E0] bg-white text-[#7A7A7A]">
+                        Segera Diperbarui
+                      </span>
+                    </div>
+
+                    <div className="mt-8">
+                      <div className="flex items-baseline justify-between gap-2">
+                        <h4 className="text-2xl font-semibold tracking-tight text-[#111111]">
+                          {social.label}
+                        </h4>
+                        <span className="font-mono text-xs text-[#7A7A7A] truncate max-w-[160px]">
+                          {social.handle}
+                        </span>
+                      </div>
+                      {social.description && (
+                        <p className="text-xs leading-relaxed text-[#595959] mt-2">
+                          {social.description}
+                        </p>
+                      )}
+                    </div>
+                  </div>
+                );
+              }
+
+              return (
+                <a
+                  key={social.label}
+                  href={social.href}
+                  target={isMailto ? undefined : "_blank"}
+                  rel={isMailto ? undefined : "noreferrer"}
+                  data-cursor="BUKA"
+                  className="group relative overflow-hidden border-r border-b border-[#111111] bg-white p-6 sm:p-7 flex flex-col justify-between min-h-[215px] transition-colors"
+                >
+                  {/* Animated Dark Curtain Sweep */}
+                  <span
+                    aria-hidden="true"
+                    className="absolute inset-0 bg-[#111111] translate-y-full group-hover:translate-y-0 transition-transform duration-300 ease-out"
+                  />
+
+                  {/* Top Row */}
+                  <div className="relative z-10 flex items-center justify-between">
+                    <div className="flex items-center gap-3.5">
+                      <span className="inline-flex h-12 w-12 items-center justify-center rounded-xl bg-white p-1 border border-[#E2E2E0] shadow-xs group-hover:scale-105 group-hover:border-white/30 transition-transform duration-300">
+                        <SocialBrandLogo
+                          label={social.label}
+                          className="w-9 h-9"
+                        />
+                      </span>
+                      <span className="font-mono text-xs text-[#7A7A7A] group-hover:text-white/60 transition-colors">
+                        0{idx + 1}
+                      </span>
+                    </div>
+
+                    <span className="inline-flex h-9 w-9 items-center justify-center border border-[#E2E2E0] group-hover:border-[#FF3B00] group-hover:bg-[#FF3B00] text-[#111111] group-hover:text-white transition-all duration-300">
+                      <span className="font-mono text-sm group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-transform">
+                        ↗
+                      </span>
                     </span>
                   </div>
 
-                  <span className="inline-flex h-9 w-9 items-center justify-center border border-[#E2E2E0] group-hover:border-[#FF3B00] group-hover:bg-[#FF3B00] text-[#111111] group-hover:text-white transition-all duration-300">
-                    <span className="font-mono text-sm group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-transform">
-                      ↗
-                    </span>
-                  </span>
-                </div>
-
-                {/* Bottom Row: Label, Handle, Description */}
-                <div className="relative z-10 mt-8">
-                  <div className="flex items-baseline justify-between gap-2">
-                    <h4 className="text-2xl font-semibold tracking-tight text-[#111111] group-hover:text-white transition-colors">
-                      {social.label}
-                    </h4>
-                    <span className="font-mono text-xs text-[#595959] group-hover:text-[#FF3B00] transition-colors truncate max-w-[160px]">
-                      {social.handle}
-                    </span>
+                  {/* Bottom Row */}
+                  <div className="relative z-10 mt-8">
+                    <div className="flex items-baseline justify-between gap-2">
+                      <h4 className="text-2xl font-semibold tracking-tight text-[#111111] group-hover:text-white transition-colors">
+                        {social.label}
+                      </h4>
+                      <span className="font-mono text-xs text-[#595959] group-hover:text-[#FF3B00] transition-colors truncate max-w-[160px]">
+                        {social.handle}
+                      </span>
+                    </div>
+                    {social.description && (
+                      <p className="text-xs leading-relaxed text-[#595959] group-hover:text-white/75 mt-2 transition-colors">
+                        {social.description}
+                      </p>
+                    )}
                   </div>
-                  {social.description && (
-                    <p className="text-xs leading-relaxed text-[#595959] group-hover:text-white/75 mt-2 transition-colors">
-                      {social.description}
-                    </p>
-                  )}
-                </div>
-              </a>
-            ))}
+                </a>
+              );
+            })}
           </div>
         </div>
 

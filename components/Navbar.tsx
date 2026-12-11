@@ -34,6 +34,7 @@ export function Navbar() {
   }, []);
 
   useEffect(() => {
+    const heroEl = document.getElementById("top");
     const sections = NAV_ITEMS.map((item) =>
       document.getElementById(item.id)
     ).filter(Boolean) as HTMLElement[];
@@ -41,7 +42,10 @@ export function Navbar() {
     const observer = new IntersectionObserver(
       (entries) => {
         for (const entry of entries) {
-          if (entry.isIntersecting) {
+          if (!entry.isIntersecting) continue;
+          if (entry.target.id === "top") {
+            setActiveId("");
+          } else {
             setActiveId(entry.target.id);
           }
         }
@@ -49,9 +53,19 @@ export function Navbar() {
       { rootMargin: "-35% 0px -55% 0px" }
     );
 
+    if (heroEl) observer.observe(heroEl);
     sections.forEach((sec) => observer.observe(sec));
     return () => observer.disconnect();
   }, []);
+
+  useEffect(() => {
+    if (!menuOpen) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setMenuOpen(false);
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [menuOpen]);
 
   return (
     <header className="sticky top-0 z-40 bg-[#FBFBFB]/90 backdrop-blur-md border-b border-[#E2E2E0]">
@@ -60,6 +74,7 @@ export function Navbar() {
         <a
           href="#top"
           data-cursor="ATAS"
+          onClick={() => setMenuOpen(false)}
           className="group flex items-center gap-3 text-sm font-semibold tracking-tight text-[#111111]"
         >
           <span className="inline-flex h-7 w-7 items-center justify-center bg-[#111111] text-white font-mono text-xs transition-colors group-hover:bg-[#FF3B00]">
@@ -79,6 +94,7 @@ export function Navbar() {
               <a
                 key={item.id}
                 href={`#${item.id}`}
+                aria-current={isActive ? "location" : undefined}
                 className={`relative py-1 group inline-flex items-baseline gap-1.5 text-sm transition-colors ${
                   isActive
                     ? "text-[#111111] font-medium"
@@ -121,8 +137,11 @@ export function Navbar() {
             <span>Open Magang</span>
           </a>
 
-          <div className="hidden xl:flex items-center gap-2 font-mono text-xs text-[#595959]">
-            <span>{time || "00:00:00 WIB"}</span>
+          <div
+            aria-live="off"
+            className="hidden xl:flex items-center gap-2 font-mono text-xs text-[#595959] tabular-nums"
+          >
+            <span>{time || "--:--:-- WIB"}</span>
           </div>
 
           <button
@@ -130,6 +149,7 @@ export function Navbar() {
             onClick={() => setMenuOpen((prev) => !prev)}
             aria-label="Toggle menu navigasi"
             aria-expanded={menuOpen}
+            aria-controls="mobile-nav-menu"
             className="lg:hidden font-mono text-xs uppercase tracking-wider px-3 py-1.5 border border-[#E2E2E0] text-[#111111] hover:border-[#111111] transition-colors"
           >
             {menuOpen ? "Tutup" : "Menu"}
@@ -139,21 +159,34 @@ export function Navbar() {
 
       {/* Mobile Dropdown */}
       {menuOpen && (
-        <div className="lg:hidden border-t border-[#E2E2E0] bg-[#FFFFFF]">
-          <nav className="max-w-[1320px] mx-auto px-5 py-4 flex flex-col divide-y divide-[#E2E2E0]">
-            {NAV_ITEMS.map((item) => (
-              <a
-                key={item.id}
-                href={`#${item.id}`}
-                onClick={() => setMenuOpen(false)}
-                className="py-3 flex items-center justify-between text-sm text-[#111111]"
-              >
-                <span className="font-medium">{item.label}</span>
-                <span className="font-mono text-xs text-[#FF3B00]">
-                  {item.index}
-                </span>
-              </a>
-            ))}
+        <div
+          id="mobile-nav-menu"
+          className="lg:hidden border-t border-[#E2E2E0] bg-[#FFFFFF]"
+        >
+          <nav
+            aria-label="Navigasi seluler"
+            className="max-w-[1320px] mx-auto px-5 py-4 flex flex-col divide-y divide-[#E2E2E0]"
+          >
+            {NAV_ITEMS.map((item) => {
+              const isActive = activeId === item.id;
+              return (
+                <a
+                  key={item.id}
+                  href={`#${item.id}`}
+                  onClick={() => setMenuOpen(false)}
+                  className={`py-3 flex items-center justify-between text-sm transition-colors ${
+                    isActive
+                      ? "text-[#FF3B00] font-semibold"
+                      : "text-[#111111] font-medium"
+                  }`}
+                >
+                  <span>{item.label}</span>
+                  <span className="font-mono text-xs text-[#FF3B00]">
+                    {item.index}
+                  </span>
+                </a>
+              );
+            })}
           </nav>
         </div>
       )}

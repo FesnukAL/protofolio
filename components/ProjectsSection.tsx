@@ -18,12 +18,23 @@ function getPatternClass(pattern: ProjectItem["pattern"]) {
   }
 }
 
+function resolveAssetUrl(url?: string) {
+  const trimmed = url?.trim();
+  if (!trimmed) return "";
+  if (trimmed.startsWith("http")) return trimmed;
+  const basePath = process.env.NEXT_PUBLIC_BASE_PATH || "";
+  return `${basePath}${trimmed}`;
+}
+
 export function ProjectsSection() {
   const sectionRef = useRef<HTMLElement>(null);
   const previewCardRef = useRef<HTMLDivElement>(null);
   const previewBlockRef = useRef<HTMLDivElement>(null);
   const drawerBackdropRef = useRef<HTMLDivElement>(null);
   const drawerPanelRef = useRef<HTMLDivElement>(null);
+  const closeBtnRef = useRef<HTMLButtonElement>(null);
+  const lastFocusedRef = useRef<HTMLElement | null>(null);
+  const hasMountedFilterRef = useRef(false);
 
   const categories = useMemo(() => {
     const unique = Array.from(
@@ -49,45 +60,100 @@ export function ProjectsSection() {
     filteredProjects[0] ??
     portfolioData.projects[0];
 
+  const openProjectDrawer = useCallback((project: ProjectItem) => {
+    lastFocusedRef.current = document.activeElement as HTMLElement | null;
+    setSelectedProject(project);
+  }, []);
+
+  const restoreFocus = useCallback(() => {
+    const el = lastFocusedRef.current;
+    if (el && typeof el.focus === "function") {
+      el.focus();
+    }
+    lastFocusedRef.current = null;
+  }, []);
+
   const closeDrawer = useCallback(() => {
-    if (drawerBackdropRef.current && drawerPanelRef.current) {
+    const prefersReduced = window.matchMedia(
+      "(prefers-reduced-motion: reduce)"
+    ).matches;
+
+    if (
+      !prefersReduced &&
+      drawerBackdropRef.current &&
+      drawerPanelRef.current
+    ) {
       gsap.to(drawerBackdropRef.current, { opacity: 0, duration: 0.2 });
       gsap.to(drawerPanelRef.current, {
         xPercent: 100,
         duration: 0.28,
         ease: "power3.in",
-        onComplete: () => setSelectedProject(null),
+        onComplete: () => {
+          setSelectedProject(null);
+          restoreFocus();
+        },
       });
     } else {
       setSelectedProject(null);
+      restoreFocus();
     }
-  }, []);
+  }, [restoreFocus]);
 
   useEffect(() => {
     gsap.registerPlugin(ScrollTrigger);
-    const ctx = gsap.context(() => {
-      gsap.from(".projects-header-line", {
-        scaleX: 0,
-        transformOrigin: "left center",
-        duration: 0.9,
-        ease: "power3.inOut",
-        scrollTrigger: {
-          trigger: sectionRef.current,
-          start: "top 82%",
-        },
-      });
-    }, sectionRef);
 
-    return () => ctx.revert();
+    const mm = gsap.matchMedia();
+
+    mm.add("(prefers-reduced-motion: no-preference)", () => {
+      const ctx = gsap.context(() => {
+        gsap.from(".projects-header-line", {
+          scaleX: 0,
+          transformOrigin: "left center",
+          duration: 0.9,
+          ease: "power3.inOut",
+          scrollTrigger: {
+            trigger: sectionRef.current,
+            start: "top 82%",
+          },
+        });
+
+        gsap.from(".project-row", {
+          y: 22,
+          opacity: 0,
+          duration: 0.6,
+          stagger: 0.08,
+          ease: "power3.out",
+          clearProps: "transform,opacity",
+          scrollTrigger: {
+            trigger: sectionRef.current,
+            start: "top 78%",
+          },
+        });
+      }, sectionRef);
+
+      return () => ctx.revert();
+    });
+
+    return () => mm.revert();
   }, []);
 
   useEffect(() => {
+    if (!hasMountedFilterRef.current) {
+      hasMountedFilterRef.current = true;
+      return;
+    }
+
+    const prefersReduced = window.matchMedia(
+      "(prefers-reduced-motion: reduce)"
+    ).matches;
+    if (prefersReduced) return;
+
     const ctx = gsap.context(() => {
       gsap.from(".project-row", {
-        y: 18,
+        y: 16,
         opacity: 0,
-        duration: 0.5,
-        stagger: 0.07,
+        duration: 0.45,
+        stagger: 0.06,
         ease: "power3.out",
         clearProps: "transform,opacity",
       });
@@ -97,6 +163,11 @@ export function ProjectsSection() {
   }, [activeCategory]);
 
   useEffect(() => {
+    const prefersReduced = window.matchMedia(
+      "(prefers-reduced-motion: reduce)"
+    ).matches;
+    if (prefersReduced) return;
+
     const ctx = gsap.context(() => {
       if (previewCardRef.current) {
         gsap.fromTo(
@@ -132,15 +203,47 @@ export function ProjectsSection() {
   useEffect(() => {
     if (!selectedProject) return;
 
+    closeBtnRef.current?.focus();
+
     const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === "Escape") closeDrawer();
+      if (e.key === "Escape") {
+        e.preventDefault();
+        closeDrawer();
+        return;
+      }
+
+      if (e.key === "Tab" && drawerPanelRef.current) {
+        const focusable = drawerPanelRef.current.querySelectorAll<HTMLElement>(
+          'a[href], button:not([disabled]), [tabindex]:not([tabindex="-1"])'
+        );
+        if (focusable.length === 0) return;
+
+        const first = focusable[0];
+        const last = focusable[focusable.length - 1];
+
+        if (e.shiftKey && document.activeElement === first) {
+          e.preventDefault();
+          last.focus();
+        } else if (!e.shiftKey && document.activeElement === last) {
+          e.preventDefault();
+          first.focus();
+        }
+      }
     };
 
     document.body.style.overflow = "hidden";
     window.addEventListener("keydown", handleKeyDown);
 
+    const prefersReduced = window.matchMedia(
+      "(prefers-reduced-motion: reduce)"
+    ).matches;
+
     const ctx = gsap.context(() => {
-      if (drawerBackdropRef.current && drawerPanelRef.current) {
+      if (
+        !prefersReduced &&
+        drawerBackdropRef.current &&
+        drawerPanelRef.current
+      ) {
         gsap.fromTo(
           drawerBackdropRef.current,
           { opacity: 0 },
@@ -170,6 +273,15 @@ export function ProjectsSection() {
     };
   }, [selectedProject, closeDrawer]);
 
+  const activePreviewImage = resolveAssetUrl(activePreview.imageUrl);
+  const selectedProjectImage = resolveAssetUrl(selectedProject?.imageUrl);
+  const selectedLiveUrl = selectedProject?.liveUrl?.trim() || "";
+  const selectedRepoUrl = selectedProject?.repoUrl?.trim() || "";
+  const githubProfileHref =
+    portfolioData.profile.socials.find((s) =>
+      s.label.toLowerCase().includes("github")
+    )?.href || "https://github.com/FesnukAL";
+
   return (
     <section
       id="proyek"
@@ -184,7 +296,10 @@ export function ProjectsSection() {
               <h2 className="text-2xl sm:text-3xl font-semibold tracking-[-0.03em] text-[#111111]">
                 Proyek & Sistem Terbangun
               </h2>
-              <p className="text-xs font-mono text-[#7A7A7A] mt-1">
+              <p className="lg:hidden text-xs font-mono text-[#7A7A7A] mt-1">
+                KETUK PROYEK UNTUK DETAIL ARSITEKTUR
+              </p>
+              <p className="hidden lg:block text-xs font-mono text-[#7A7A7A] mt-1">
                 ARAHKAN KURSOR UNTUK PRATINJAU • KLIK UNTUK DETAIL ARSITEKTUR
               </p>
             </div>
@@ -203,6 +318,7 @@ export function ProjectsSection() {
                   role="tab"
                   type="button"
                   aria-selected={isActive}
+                  aria-controls="projects-tabpanel"
                   onClick={() => setActiveCategory(category)}
                   className={`px-3.5 py-1.5 font-mono text-xs transition-colors border ${
                     isActive
@@ -219,7 +335,11 @@ export function ProjectsSection() {
           <div className="projects-header-line absolute bottom-0 left-0 right-0 h-[1.5px] bg-[#111111]" />
         </div>
 
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 items-start">
+        <div
+          id="projects-tabpanel"
+          role="tabpanel"
+          className="grid grid-cols-1 lg:grid-cols-12 gap-10 items-start"
+        >
           <div className="lg:col-span-7 divide-y divide-[#E2E2E0] border-t border-b border-[#E2E2E0]">
             {filteredProjects.map((project) => {
               const isHighlighted = activePreview.id === project.id;
@@ -230,7 +350,7 @@ export function ProjectsSection() {
                   data-cursor="DETAIL"
                   onMouseEnter={() => setHoveredProject(project)}
                   onFocus={() => setHoveredProject(project)}
-                  onClick={() => setSelectedProject(project)}
+                  onClick={() => openProjectDrawer(project)}
                   className={`project-row relative group w-full text-left py-6 px-4 sm:px-5 transition-colors flex flex-col gap-3 overflow-hidden ${
                     isHighlighted ? "bg-white" : "hover:bg-white"
                   }`}
@@ -302,16 +422,34 @@ export function ProjectsSection() {
           <div className="hidden lg:block lg:col-span-5 sticky top-24">
             <div
               ref={previewCardRef}
-              onClick={() => setSelectedProject(activePreview)}
+              role="button"
+              tabIndex={0}
+              aria-label={`Buka detail studi kasus ${activePreview.title}`}
+              onClick={() => openProjectDrawer(activePreview)}
+              onKeyDown={(e) => {
+                if (e.key === "Enter" || e.key === " ") {
+                  e.preventDefault();
+                  openProjectDrawer(activePreview);
+                }
+              }}
               data-cursor="BUKA"
-              className="cursor-pointer border border-[#111111] bg-white overflow-hidden shadow-[8px_8px_0px_0px_rgba(17,17,17,0.07)] hover:shadow-[10px_10px_0px_0px_rgba(255,59,0,0.8)] transition-shadow duration-300"
+              className="cursor-pointer border border-[#111111] bg-white overflow-hidden shadow-[8px_8px_0px_0px_rgba(17,17,17,0.07)] hover:shadow-[10px_10px_0px_0px_rgba(255,59,0,0.8)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#FF3B00] transition-shadow duration-300"
             >
               <div
-                className={`relative h-64 p-6 flex flex-col justify-between border-b border-[#E2E2E0] ${getPatternClass(
+                className={`relative h-64 p-6 flex flex-col justify-between border-b border-[#E2E2E0] overflow-hidden ${getPatternClass(
                   activePreview.pattern
                 )}`}
               >
-                <div className="flex items-center justify-between font-mono text-xs">
+                {activePreviewImage && (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img
+                    src={activePreviewImage}
+                    alt={`Pratinjau ${activePreview.title}`}
+                    className="absolute inset-0 h-full w-full object-cover object-top"
+                  />
+                )}
+
+                <div className="relative z-10 flex items-center justify-between font-mono text-xs">
                   <span className="bg-[#111111] text-white px-2.5 py-1">
                     SYS—{activePreview.index}
                   </span>
@@ -320,7 +458,7 @@ export function ProjectsSection() {
                   </span>
                 </div>
 
-                <div className="flex items-end justify-between gap-4">
+                <div className="relative z-10 flex items-end justify-between gap-4">
                   <div className="bg-white/95 backdrop-blur-sm border border-[#E2E2E0] p-3.5 flex-1">
                     <p className="font-mono text-[10px] uppercase tracking-wider text-[#FF3B00] mb-1">
                       {activePreview.role}
@@ -390,6 +528,7 @@ export function ProjectsSection() {
                   PROYEK {selectedProject.index} / {selectedProject.year}
                 </span>
                 <button
+                  ref={closeBtnRef}
                   type="button"
                   onClick={closeDrawer}
                   className="font-mono text-xs uppercase tracking-wider px-3 py-1.5 border border-[#111111] text-[#111111] hover:bg-[#111111] hover:text-white transition-colors"
@@ -399,11 +538,19 @@ export function ProjectsSection() {
               </div>
 
               <div
-                className={`drawer-item h-44 px-6 sm:px-8 py-6 border-b border-[#E2E2E0] flex items-end justify-between ${getPatternClass(
+                className={`drawer-item relative h-44 px-6 sm:px-8 py-6 border-b border-[#E2E2E0] flex items-end justify-between overflow-hidden ${getPatternClass(
                   selectedProject.pattern
                 )}`}
               >
-                <div className="bg-white/95 border border-[#E2E2E0] px-4 py-3">
+                {selectedProjectImage && (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img
+                    src={selectedProjectImage}
+                    alt={`Screenshot ${selectedProject.title}`}
+                    className="absolute inset-0 h-full w-full object-cover object-top"
+                  />
+                )}
+                <div className="relative z-10 bg-white/95 border border-[#E2E2E0] px-4 py-3">
                   <span className="inline-block font-mono text-[10px] uppercase tracking-wider text-[#FF3B00] mb-1">
                     {selectedProject.category}
                   </span>
@@ -415,7 +562,7 @@ export function ProjectsSection() {
                   </h3>
                 </div>
                 <div
-                  className="h-10 w-10 shrink-0 border border-[#111111]"
+                  className="relative z-10 h-10 w-10 shrink-0 border border-[#111111]"
                   style={{ backgroundColor: selectedProject.accentTone }}
                 />
               </div>
@@ -488,9 +635,9 @@ export function ProjectsSection() {
 
             <div className="border-t border-[#E2E2E0] p-6 sm:p-8 bg-[#FBFBFB] flex flex-wrap items-center justify-between gap-3">
               <div className="flex flex-wrap gap-3">
-                {selectedProject.liveUrl && (
+                {selectedLiveUrl && (
                   <a
-                    href={selectedProject.liveUrl}
+                    href={selectedLiveUrl}
                     target="_blank"
                     rel="noreferrer"
                     className="inline-flex items-center gap-2 bg-[#FF3B00] text-white px-5 py-3 text-sm font-medium hover:bg-[#111111] transition-colors"
@@ -499,9 +646,9 @@ export function ProjectsSection() {
                     <span>↗</span>
                   </a>
                 )}
-                {selectedProject.repoUrl ? (
+                {selectedRepoUrl ? (
                   <a
-                    href={selectedProject.repoUrl}
+                    href={selectedRepoUrl}
                     target="_blank"
                     rel="noreferrer"
                     className="inline-flex items-center gap-2 bg-[#111111] text-white px-5 py-3 text-sm font-medium hover:bg-[#FF3B00] transition-colors"
@@ -511,11 +658,7 @@ export function ProjectsSection() {
                   </a>
                 ) : (
                   <a
-                    href={
-                      portfolioData.profile.socials.find((s) =>
-                        s.label.toLowerCase().includes("github")
-                      )?.href || "https://github.com"
-                    }
+                    href={githubProfileHref}
                     target="_blank"
                     rel="noreferrer"
                     className="inline-flex items-center gap-2 bg-[#111111] text-white px-5 py-3 text-sm font-medium hover:bg-[#FF3B00] transition-colors"

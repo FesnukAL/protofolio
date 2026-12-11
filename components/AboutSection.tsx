@@ -12,85 +12,91 @@ export function AboutSection() {
   useEffect(() => {
     gsap.registerPlugin(ScrollTrigger);
 
-    const ctx = gsap.context(() => {
-      gsap.from(".about-header-line", {
-        scaleX: 0,
-        transformOrigin: "left center",
-        duration: 0.9,
-        ease: "power3.inOut",
-        scrollTrigger: {
-          trigger: sectionRef.current,
-          start: "top 82%",
-        },
-      });
+    const mm = gsap.matchMedia();
 
-      gsap.from(".about-reveal", {
-        y: 28,
-        opacity: 0,
-        duration: 0.75,
-        stagger: 0.1,
-        ease: "power3.out",
-        clearProps: "transform,opacity",
-        scrollTrigger: {
-          trigger: sectionRef.current,
-          start: "top 78%",
-        },
-      });
-
-      const counters = gsap.utils.toArray<HTMLElement>(".stat-number");
-      counters.forEach((el) => {
-        const target = Number(el.dataset.target || "0");
-        const obj = { val: 0 };
-        gsap.to(obj, {
-          val: target,
-          duration: 1.4,
-          ease: "power3.out",
+    mm.add("(prefers-reduced-motion: no-preference)", () => {
+      const ctx = gsap.context(() => {
+        gsap.from(".about-header-line", {
+          scaleX: 0,
+          transformOrigin: "left center",
+          duration: 0.9,
+          ease: "power3.inOut",
           scrollTrigger: {
-            trigger: el,
-            start: "top 90%",
-            once: true,
-          },
-          onUpdate: () => {
-            el.textContent = String(Math.round(obj.val)).padStart(
-              target < 10 ? 2 : 0,
-              "0"
-            );
+            trigger: sectionRef.current,
+            start: "top 82%",
           },
         });
-      });
 
-      if (timelineLineRef.current) {
-        gsap.fromTo(
-          timelineLineRef.current,
-          { scaleY: 0, transformOrigin: "top center" },
-          {
-            scaleY: 1,
-            ease: "none",
+        gsap.from(".about-reveal", {
+          y: 28,
+          opacity: 0,
+          duration: 0.75,
+          stagger: 0.1,
+          ease: "power3.out",
+          clearProps: "transform,opacity",
+          scrollTrigger: {
+            trigger: sectionRef.current,
+            start: "top 78%",
+          },
+        });
+
+        const counters = gsap.utils.toArray<HTMLElement>(".stat-number");
+        counters.forEach((el) => {
+          const target = Number(el.dataset.target || "0");
+          const obj = { val: 0 };
+          gsap.to(obj, {
+            val: target,
+            duration: 1.4,
+            ease: "power3.out",
             scrollTrigger: {
-              trigger: ".exp-list",
-              start: "top 78%",
-              end: "bottom 65%",
-              scrub: 0.3,
+              trigger: el,
+              start: "top 90%",
+              once: true,
             },
-          }
-        );
-      }
+            onUpdate: () => {
+              el.textContent = String(Math.round(obj.val)).padStart(
+                target < 10 ? 2 : 0,
+                "0"
+              );
+            },
+          });
+        });
 
-      gsap.from(".exp-row", {
-        x: -18,
-        opacity: 0,
-        duration: 0.65,
-        stagger: 0.12,
-        ease: "power3.out",
-        clearProps: "transform,opacity",
-        scrollTrigger: {
-          trigger: ".exp-list",
-          start: "top 84%",
-        },
-      });
-    }, sectionRef);
+        if (timelineLineRef.current) {
+          gsap.fromTo(
+            timelineLineRef.current,
+            { scaleY: 0, transformOrigin: "top center" },
+            {
+              scaleY: 1,
+              ease: "none",
+              scrollTrigger: {
+                trigger: ".exp-list",
+                start: "top 78%",
+                end: "bottom 65%",
+                scrub: 0.3,
+              },
+            }
+          );
+        }
 
-    return () => ctx.revert();
+        gsap.from(".exp-row", {
+          x: -18,
+          opacity: 0,
+          duration: 0.65,
+          stagger: 0.12,
+          ease: "power3.out",
+          clearProps: "transform,opacity",
+          scrollTrigger: {
+            trigger: ".exp-list",
+            start: "top 84%",
+          },
+        });
+      }, sectionRef);
+
+      return () => ctx.revert();
+    });
+
+    return () => mm.revert();
   }, []);
 
   const { profile, stats, experiences, skills } = portfolioData;
@@ -100,7 +106,7 @@ export function AboutSection() {
     { label: "Peran", value: profile.role },
     { label: "Pendidikan", value: profile.education },
     { label: "Domisili", value: profile.location },
-    { label: "Fokus", value: profile.birthYearOrFocus },
+    { label: "Fokus", value: profile.focus },
     { label: "Status", value: profile.availability },
   ];
 

@@ -16,7 +16,9 @@ export function HeroSection() {
   useEffect(() => {
     gsap.registerPlugin(ScrollTrigger);
 
-    const ctx = gsap.context(() => {
+    const mm = gsap.matchMedia();
+
+    mm.add("(prefers-reduced-motion: no-preference)", () => {
       const tl = gsap.timeline({ defaults: { ease: "power4.out" } });
 
       tl.from(".hero-line", {
@@ -59,7 +61,6 @@ export function HeroSection() {
           "-=0.6"
         );
 
-      // Scroll parallax on portrait inner
       if (portraitInnerRef.current && containerRef.current) {
         gsap.to(portraitInnerRef.current, {
           yPercent: 8,
@@ -72,77 +73,79 @@ export function HeroSection() {
           },
         });
       }
-    }, containerRef);
 
-    // Magnetic helper for buttons
-    const attachMagnetic = (el: HTMLElement | null, strength = 0.25) => {
-      if (!el) return () => {};
-      const xTo = gsap.quickTo(el, "x", { duration: 0.35, ease: "power3.out" });
-      const yTo = gsap.quickTo(el, "y", { duration: 0.35, ease: "power3.out" });
+      const isFinePointer = window.matchMedia("(pointer: fine)").matches;
+      if (!isFinePointer) return;
 
-      const onMove = (e: MouseEvent) => {
-        const rect = el.getBoundingClientRect();
-        const relX = e.clientX - (rect.left + rect.width / 2);
-        const relY = e.clientY - (rect.top + rect.height / 2);
-        xTo(relX * strength);
-        yTo(relY * strength);
+      const attachMagnetic = (el: HTMLElement | null, strength = 0.25) => {
+        if (!el) return () => {};
+        const xTo = gsap.quickTo(el, "x", { duration: 0.35, ease: "power3.out" });
+        const yTo = gsap.quickTo(el, "y", { duration: 0.35, ease: "power3.out" });
+
+        const onMove = (e: MouseEvent) => {
+          const rect = el.getBoundingClientRect();
+          const relX = e.clientX - (rect.left + rect.width / 2);
+          const relY = e.clientY - (rect.top + rect.height / 2);
+          xTo(relX * strength);
+          yTo(relY * strength);
+        };
+        const onLeave = () => {
+          xTo(0);
+          yTo(0);
+        };
+        el.addEventListener("mousemove", onMove);
+        el.addEventListener("mouseleave", onLeave);
+        return () => {
+          el.removeEventListener("mousemove", onMove);
+          el.removeEventListener("mouseleave", onLeave);
+        };
       };
-      const onLeave = () => {
-        xTo(0);
-        yTo(0);
-      };
-      el.addEventListener("mousemove", onMove);
-      el.addEventListener("mouseleave", onLeave);
+
+      const cleanBtn1 = attachMagnetic(magneticBtnRef.current, 0.28);
+      const cleanBtn2 = attachMagnetic(magneticSecondaryRef.current, 0.22);
+
+      const card = portraitCardRef.current;
+      let cleanCard = () => {};
+      if (card) {
+        gsap.set(card, { transformPerspective: 900 });
+        const rotX = gsap.quickTo(card, "rotationX", {
+          duration: 0.45,
+          ease: "power3.out",
+        });
+        const rotY = gsap.quickTo(card, "rotationY", {
+          duration: 0.45,
+          ease: "power3.out",
+        });
+
+        const onCardMove = (e: MouseEvent) => {
+          const rect = card.getBoundingClientRect();
+          const nx = (e.clientX - rect.left) / rect.width - 0.5;
+          const ny = (e.clientY - rect.top) / rect.height - 0.5;
+          rotY(nx * 10);
+          rotX(-ny * 10);
+        };
+
+        const onCardLeave = () => {
+          rotX(0);
+          rotY(0);
+        };
+
+        card.addEventListener("mousemove", onCardMove);
+        card.addEventListener("mouseleave", onCardLeave);
+        cleanCard = () => {
+          card.removeEventListener("mousemove", onCardMove);
+          card.removeEventListener("mouseleave", onCardLeave);
+        };
+      }
+
       return () => {
-        el.removeEventListener("mousemove", onMove);
-        el.removeEventListener("mouseleave", onLeave);
+        cleanBtn1();
+        cleanBtn2();
+        cleanCard();
       };
-    };
+    });
 
-    const cleanBtn1 = attachMagnetic(magneticBtnRef.current, 0.28);
-    const cleanBtn2 = attachMagnetic(magneticSecondaryRef.current, 0.22);
-
-    // 3D interactive tilt on Portrait Card
-    const card = portraitCardRef.current;
-    let cleanCard = () => {};
-    if (card) {
-      gsap.set(card, { transformPerspective: 900 });
-      const rotX = gsap.quickTo(card, "rotationX", {
-        duration: 0.45,
-        ease: "power3.out",
-      });
-      const rotY = gsap.quickTo(card, "rotationY", {
-        duration: 0.45,
-        ease: "power3.out",
-      });
-
-      const onCardMove = (e: MouseEvent) => {
-        const rect = card.getBoundingClientRect();
-        const nx = (e.clientX - rect.left) / rect.width - 0.5;
-        const ny = (e.clientY - rect.top) / rect.height - 0.5;
-        rotY(nx * 10);
-        rotX(-ny * 10);
-      };
-
-      const onCardLeave = () => {
-        rotX(0);
-        rotY(0);
-      };
-
-      card.addEventListener("mousemove", onCardMove);
-      card.addEventListener("mouseleave", onCardLeave);
-      cleanCard = () => {
-        card.removeEventListener("mousemove", onCardMove);
-        card.removeEventListener("mouseleave", onCardLeave);
-      };
-    }
-
-    return () => {
-      ctx.revert();
-      cleanBtn1();
-      cleanBtn2();
-      cleanCard();
-    };
+    return () => mm.revert();
   }, []);
 
   const { profile } = portfolioData;
@@ -150,6 +153,12 @@ export function HeroSection() {
   const resolvedPhotoSrc = profile.photoUrl.startsWith("http")
     ? profile.photoUrl
     : `${basePath}${profile.photoUrl}`;
+  const trimmedCvUrl = profile.cvUrl?.trim() || "";
+  const resolvedCvHref = trimmedCvUrl
+    ? trimmedCvUrl.startsWith("http")
+      ? trimmedCvUrl
+      : `${basePath}${trimmedCvUrl}`
+    : "";
 
   return (
     <section
@@ -183,7 +192,7 @@ export function HeroSection() {
           </div>
         </div>
 
-        {/* Main 12-Column Swiss Grid: Left Editorial Typography (8 cols) + Right Interactive Portrait (4 cols) */}
+        {/* Main 12-Column Swiss Grid */}
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-8 items-center">
           {/* Left 8 Cols: Display Headline + Subheadline + CTAs */}
           <div className="lg:col-span-8 space-y-8">
@@ -228,14 +237,28 @@ export function HeroSection() {
                   </svg>
                 </a>
 
-                <a
-                  ref={magneticSecondaryRef}
-                  href="#kontak"
-                  data-cursor="MAGANG"
-                  className="inline-flex items-center gap-2 border border-[#111111] bg-white px-5 py-3.5 text-sm font-medium text-[#111111] hover:bg-[#111111] hover:text-white transition-colors"
-                >
-                  <span>Info Magang</span>
-                </a>
+                {resolvedCvHref ? (
+                  <a
+                    ref={magneticSecondaryRef}
+                    href={resolvedCvHref}
+                    target="_blank"
+                    rel="noreferrer"
+                    data-cursor="UNDUH CV"
+                    className="inline-flex items-center gap-2 border border-[#111111] bg-white px-5 py-3.5 text-sm font-medium text-[#111111] hover:bg-[#111111] hover:text-white transition-colors"
+                  >
+                    <span>Unduh CV</span>
+                    <span className="font-mono text-xs">↗</span>
+                  </a>
+                ) : (
+                  <a
+                    ref={magneticSecondaryRef}
+                    href="#kontak"
+                    data-cursor="MAGANG"
+                    className="inline-flex items-center gap-2 border border-[#111111] bg-white px-5 py-3.5 text-sm font-medium text-[#111111] hover:bg-[#111111] hover:text-white transition-colors"
+                  >
+                    <span>Info Magang</span>
+                  </a>
+                )}
               </div>
             </div>
           </div>
@@ -265,10 +288,10 @@ export function HeroSection() {
                       src={resolvedPhotoSrc}
                       alt={`Foto ${profile.name}`}
                       onError={() => setImgError(true)}
-                      className="h-full w-full object-cover object-center grayscale contrast-105 group-hover:grayscale-0 group-hover:scale-105 transition-all duration-500"
+                      className="h-full w-full object-cover object-top grayscale contrast-105 group-hover:grayscale-0 group-hover:saturate-90 group-hover:scale-105 transition-all duration-500"
                     />
                   ) : (
-                    /* Clean Light Swiss Architectural Portrait Placeholder when public/foto-profil.jpg isn't added yet */
+                    /* Clean Light Swiss Architectural Portrait Placeholder */
                     <div className="relative h-full w-full bg-[#F7F7F5] text-[#111111] p-6 flex flex-col justify-between select-none swiss-pattern-grid">
                       <div className="relative z-10 flex items-center justify-between font-mono text-[10px] tracking-widest text-[#7A7A7A]">
                         <span>+</span>
@@ -289,7 +312,7 @@ export function HeroSection() {
                         <p className="font-mono text-[10px] text-[#595959] mt-1.5 max-w-[210px] bg-white/90 px-2 py-1 border border-[#E2E2E0]">
                           Taruh fotomu di{" "}
                           <span className="text-[#FF3B00] font-semibold">
-                            public/foto-profil.jpg
+                            public{profile.photoUrl}
                           </span>
                         </p>
                       </div>
@@ -343,9 +366,7 @@ export function HeroSection() {
             <p className="font-mono uppercase tracking-wider text-[#7A7A7A] mb-1">
               Bidang Utama
             </p>
-            <p className="text-[#111111] font-medium">
-              {profile.birthYearOrFocus}
-            </p>
+            <p className="text-[#111111] font-medium">{profile.focus}</p>
           </div>
           <div className="lg:text-right">
             <p className="font-mono uppercase tracking-wider text-[#7A7A7A] mb-1">
